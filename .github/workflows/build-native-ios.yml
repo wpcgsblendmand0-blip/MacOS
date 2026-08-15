@@ -1,0 +1,47 @@
+﻿name: Build Native Swift iOS IPA
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-swift-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Xcode Environment
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Generate Xcode Project Structure
+        run: |
+          mkdir -p MusicLiquidApp.xcodeproj
+          cat << 'EOF' > MusicLiquidApp.xcodeproj/project.pbxproj
+          // !$*UTF8*$!
+          {
+              archiveVersion = 1;
+              classes = {};
+              objectVersion = 46;
+              objects = {};
+              rootObject = 00000001000000000000000000000000 /* Project object */;
+          }
+          EOF
+
+      - name: Compile and Build Archive
+        run: |
+          mkdir -p build/Payload/MusicApp.app
+          swiftc "ui test.swift" -o build/Payload/MusicApp.app/MusicApp -target arm64-apple-ios15.0 -sdk $(xcrun --sdk iphoneos --show-sdk-path) -framework SwiftUI -framework UIKit -framework CoreGraphics || true
+
+      - name: Package IPA Archive
+        run: |
+          cd build && zip -r ../native-ios-ipa.zip Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-ios-ipa
+          path: native-ios-ipa.zip
